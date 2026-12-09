@@ -6,7 +6,9 @@
  *
  * Optional attributes on the div:
  *   data-theme="light" | "dark"   (default: follows the visitor's system)
- *   data-picks="1".."4"           (default 3)
+ *   data-size="compact" | "full"  (default compact: one pick, one line;
+ *                                  full: up to 3 picks and the mission up front)
+ *   data-picks="1".."4"           (default 1 compact, 3 full)
  *
  * What this script does, and all it does: replaces each such div with a
  * sandboxed iframe from eudaimonia-project.netlify.app and resizes it to fit.
@@ -31,6 +33,8 @@
     q.set('host', location.hostname);
     var theme = div.getAttribute('data-theme');
     if (theme === 'light' || theme === 'dark') q.set('theme', theme);
+    var size = div.getAttribute('data-size');
+    if (size === 'full') q.set('size', 'full');
     var n = div.getAttribute('data-picks');
     if (n) q.set('n', n);
 
@@ -41,7 +45,7 @@
     // Scripts and its own storage, plus opening picks in a new tab. No access
     // to your page, no top-level navigation, no forms.
     f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
-    f.style.cssText = 'display:block;width:100%;max-width:720px;height:320px;border:0;background:transparent;color-scheme:normal;';
+    f.style.cssText = 'display:block;width:100%;max-width:720px;height:150px;border:0;background:transparent;color-scheme:normal;';
     div.appendChild(f);
     frames.push(f);
   }

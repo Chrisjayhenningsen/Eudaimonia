@@ -1,6 +1,12 @@
 // Eudaimonia blog embed: the page inside the iframe that embed/widget.js puts
 // on someone's site. URL: /embed/frame/?site=<siteId>&host=<hostname>
-//   &theme=light|dark (optional) &n=1-4 picks (default 3) &preview=1 (owner page)
+//   &theme=light|dark (optional) &size=compact|full (default compact)
+//   &n=1-4 picks (default 1 compact, 3 full) &preview=1 (owner page)
+//
+// Compact: one pick and one line under it. With no goals, the pick is generic
+// and the line says so ("This ad is generic. Match it to your goals"); the
+// question only opens if the reader asks for it. The mission sits behind ⓘ.
+// Full: the original layout, which leads with the mission and the question.
 //
 // Two states:
 //   no goals saved here -> the mission and the one question
@@ -26,7 +32,9 @@
   var params = new URLSearchParams(location.search);
   var siteId = /^[a-f0-9]{20}$/.test(params.get('site') || '') ? params.get('site') : '';
   var preview = params.get('preview') === '1';
-  var count = Math.min(4, Math.max(1, parseInt(params.get('n') || '3', 10) || 3));
+  var compact = params.get('size') !== 'full';
+  if (compact) document.documentElement.classList.add('compact');
+  var count = Math.min(4, Math.max(1, parseInt(params.get('n') || (compact ? '1' : '3'), 10) || 1));
   var theme = params.get('theme');
   if (theme === 'light' || theme === 'dark') document.documentElement.setAttribute('data-theme', theme);
 
@@ -174,6 +182,37 @@
     show($('status'), !!text);
   }
 
+  // The one line under a compact pick: says whether the ad is generic or
+  // matched, and offers the next step.
+  function setCompactNote(matched, hasGoals) {
+    var n = $('compactNote');
+    n.textContent = '';
+    var linked = isLinked() && !!synced;
+    function btn(text, fn) {
+      var b = el('button', { class: 'link', type: 'button', text: text });
+      b.addEventListener('click', fn);
+      return b;
+    }
+    function editLink(text) {
+      return el('a', { href: location.origin + '/app/#/profile', target: '_blank', rel: 'noopener', text: text });
+    }
+    if (matched) {
+      n.appendChild(document.createTextNode(linked ? 'Matched to your Eudaimonia goals · ' : 'Matched to your goals · '));
+      n.appendChild(linked ? editLink('Edit') : btn('Change', renderIntro));
+      if (linked) {
+        n.appendChild(document.createTextNode(' · '));
+        n.appendChild(btn('Stop using them here', function () { unlink(false); }));
+      }
+    } else if (hasGoals) {
+      n.appendChild(document.createTextNode('Nothing matches your goals yet, so this ad is generic. '));
+      n.appendChild(linked ? editLink('Edit your goals') : btn('Change your goals', renderIntro));
+    } else {
+      n.appendChild(document.createTextNode('This ad is generic. '));
+      n.appendChild(btn('Match it to your goals', renderIntro));
+    }
+    show(n, true);
+  }
+
   function renderIntro() {
     show($('picks'), false);
     status('');
@@ -202,6 +241,7 @@
     var promos = me ? pool.promos.filter(function (p) { return p.userId !== me; }) : pool.promos;
     var ranked = goals ? EudMatch.rankPicks(promos, profile, exposures) : [];
     var shown = ranked.slice(0, count);
+    var matched = shown.length > 0;
     var note;
     if (shown.length) {
       note = 'Picks for what you’re working towards.';
@@ -221,6 +261,7 @@
     list.textContent = '';
     shown.forEach(function (p) { list.appendChild(card(p)); });
     $('picksNote').textContent = note;
+    if (compact) setCompactNote(matched, !!goals);
     $('edit').textContent = goals ? 'Change my goals' : 'Match to my goals';
     var linkedNow = isLinked() && !!synced;
     show($('edit'), !linkedNow);
@@ -251,7 +292,14 @@
     Array.prototype.forEach.call(document.querySelectorAll('.hostname'), function (n) { n.textContent = shownHost; });
   }
   $('go').addEventListener('click', submit);
-  $('skip').addEventListener('click', function () { renderPicks(true); });
+  if (compact) $('skip').textContent = 'Not now';
+  $('skip').addEventListener('click', function () { renderPicks(!compact); });
+  $('about').addEventListener('click', function () {
+    var open = $('aboutNote').hidden;
+    show($('aboutNote'), open);
+    $('about').setAttribute('aria-expanded', String(open));
+    postHeight();
+  });
   $('edit').addEventListener('click', renderIntro);
   $('unlink').addEventListener('click', function () { unlink(false); });
   $('linkedRow').querySelector('a').href = location.origin + '/app/#/profile';
@@ -265,6 +313,6 @@
 
   (async function () {
     if (isLinked()) { status('Finding picks…'); await loadSynced(); }
-    if (activeProfile()) renderPicks(false); else renderIntro();
+    if (compact || activeProfile()) renderPicks(false); else renderIntro();
   })();
 })();

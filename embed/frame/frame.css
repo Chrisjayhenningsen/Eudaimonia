@@ -85,3 +85,19 @@ textarea::placeholder { color: var(--muted); opacity: 0.75; }
 
 .linkrow { margin-top: 8px; }
 .linkrow .link { font-size: 12.5px; padding: 2px 0; }
+
+/* Info toggle and mission note */
+.info { margin-left: auto; background: none; border: 0; padding: 2px 4px; color: var(--muted); font-size: 14px; line-height: 1; cursor: pointer; }
+.about { margin: -2px 0 8px; }
+
+/* Compact (default): one pick, about the size of a Carbon/EthicalAds unit */
+.compact .full-only { display: none !important; }
+.compact .unit { padding: 9px 12px 10px; }
+.compact .label { margin-bottom: 6px; }
+.compact .card { padding: 8px 11px; }
+.compact .card-title { font-size: 15px; }
+.compact .card-desc { -webkit-line-clamp: 1; font-size: 12.5px; }
+.compact .card-open { display: none; }
+.compact .cnote { margin-top: 7px; }
+.compact .cnote .link, .compact .cnote a { font-size: 12.5px; padding: 0; }
+.compact .q { margin-top: 2px; }

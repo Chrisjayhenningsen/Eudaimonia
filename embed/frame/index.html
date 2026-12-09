@@ -15,12 +15,14 @@
     <div class="label">
       <img src="../../app/img/logo48.png" alt="" width="18" height="18">
       <span>Picks by <a href="https://eudaimonia-project.netlify.app/" target="_blank" rel="noopener">Eudaimonia</a></span>
+      <button id="about" class="info" type="button" aria-expanded="false" aria-controls="aboutNote" aria-label="What is this?">ⓘ</button>
     </div>
+    <p id="aboutNote" class="fine about" hidden><span class="hostname">This site</span> shows ads matched to what you're working towards, instead of ads built to catch your impulses. Opening one helps keep <span class="hostname">this site</span> going.</p>
 
     <!-- First visit: the mission, then the one question -->
     <section id="intro" hidden>
-      <h2>Ads that answer to your future self</h2>
-      <p class="lede"><span class="hostname">This site</span> doesn't show ads built to catch your impulses. It shows things other people are building for goals like yours, and each one you open helps keep <span class="hostname">this site</span> going.</p>
+      <h2 class="full-only">Ads that answer to your future self</h2>
+      <p class="lede full-only"><span class="hostname">This site</span> doesn't show ads built to catch your impulses. It shows things other people are building for goals like yours, and each one you open helps keep <span class="hostname">this site</span> going.</p>
       <label class="q" for="goals">What are you working towards, and what habits help you get there?</label>
       <textarea id="goals" rows="3" autocomplete="off" placeholder="Run a 10k by spring&#10;Write every morning"></textarea>
       <p id="goalsError" class="error" role="alert" hidden>Write a few words so I have something to match.</p>
@@ -38,14 +40,15 @@
 
     <!-- Picks -->
     <section id="picks" hidden>
-      <p id="picksNote" class="lede"></p>
+      <p id="picksNote" class="lede full-only"></p>
       <div id="cards" class="cards"></div>
-      <div class="row foot">
+      <p id="compactNote" class="fine cnote" hidden></p>
+      <div class="row foot full-only">
         <span class="fine">Opening a pick supports <span class="hostname">this site</span>.</span>
         <button id="edit" class="link" type="button">Change my goals</button>
       </div>
-      <p class="fine linkrow" id="unlinkedRow">Already use Eudaimonia? <button class="link linkBtn" type="button">Use my Eudaimonia goals</button></p>
-      <p class="fine linkrow" id="linkedRow" hidden>Using your Eudaimonia goals. <a href="https://eudaimonia-project.netlify.app/app/#/profile" target="_blank" rel="noopener">Edit them</a> · <button id="unlink" class="link" type="button">Stop using them here</button></p>
+      <p class="fine linkrow full-only" id="unlinkedRow">Already use Eudaimonia? <button class="link linkBtn" type="button">Use my Eudaimonia goals</button></p>
+      <p class="fine linkrow full-only" id="linkedRow" hidden>Using your Eudaimonia goals. <a href="https://eudaimonia-project.netlify.app/app/#/profile" target="_blank" rel="noopener">Edit them</a> · <button id="unlink" class="link" type="button">Stop using them here</button></p>
     </section>
 
     <p id="status" class="fine" hidden></p>
