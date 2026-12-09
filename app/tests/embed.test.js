@@ -186,3 +186,20 @@ const owner = { authorization: 'Bearer owner' };
 
   console.log('embed tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });
+
+// ── sync-profile ──────────────────────────────────────────────────────────
+(async () => {
+  await new Promise((r) => setTimeout(r, 50)); // after the tests above
+  const sync = require(path.join(FN, 'sync-profile.js')).handler;
+  const me = { authorization: 'Bearer syncer' };
+  assert.strictEqual((await call(sync, { action: 'put', profile: { moveToward: 'run' } }, {})).status, 401);
+  assert.strictEqual((await call(sync, { action: 'put', profile: { moveToward: '' } }, me)).data.error, 'EMPTY_GOALS');
+  const r = await call(sync, { action: 'put', profile: { moveToward: 'Run a 10k', moveAway: 'sugar', extra: 'dropped', dailyHabits: 'x'.repeat(5000) } }, me);
+  assert.strictEqual(r.status, 200);
+  const sp = store['users/syncer'].syncedProfile;
+  assert.strictEqual(sp.moveToward, 'Run a 10k');
+  assert.strictEqual(sp.moveAway, 'sugar');
+  assert.strictEqual(sp.extra, undefined);
+  assert.strictEqual(sp.dailyHabits.length, 4000);
+  console.log('sync-profile tests passed');
+})().catch((e) => { console.error(e); process.exit(1); });

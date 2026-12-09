@@ -11,6 +11,12 @@
 // blog; they are not the web app's profile and never leave this browser
 // (except as anonymous phrases if sharing is ticked, as in the web app).
 //
+// Linking (optional): "Use my Eudaimonia goals" opens /embed/link/ as a
+// first-party window, which hands this frame the web app's anonymous sign-in.
+// The frame then reads the account's synced goals (users/{uid}.syncedProfile)
+// on each load, so check-ins in the web app show up here and on every other
+// linked site. The local goals above stay as the fallback.
+//
 // Preview mode (the owner's setup page frames this on our own origin, where
 // storage IS shared with /app): nothing is saved and no click is recorded, so
 // previewing can't overwrite the owner's own web profile or spend budgets.
@@ -31,6 +37,8 @@
   var shownHost = host.replace(/^www\./, '');
 
   var memGoals = null; // preview only
+  var pendingNonce = '';
+  var synced = null;    // the linked account's goals, once read
   var lastClickAt = {};
   var exposuresBumped = false;
 
@@ -46,6 +54,59 @@
   }
 
   function getGoals() { return preview ? memGoals : EudStore.get('moveToward', ''); }
+  function isLinked() { return !preview && !!EudStore.get('linkedAccount', false); }
+
+  // The profile picks are ranked against: the linked account's goals if
+  // there are any, otherwise what was typed into this widget.
+  function activeProfile() {
+    if (isLinked() && synced) return synced;
+    var g = getGoals();
+    return g ? { moveToward: g } : null;
+  }
+
+  // ── Linking ────────────────────────────────────────────────────────────
+  function startLink() {
+    var bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    pendingNonce = Array.prototype.map.call(bytes, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    var url = location.origin + '/embed/link/?nonce=' + pendingNonce + '&host=' + encodeURIComponent(shownHost);
+    var w = window.open(url, 'eudaimonia-link', 'popup,width=460,height=680');
+    if (!w) status('Your browser blocked the window. Allow pop-ups for this site and try again.');
+    postHeight();
+  }
+
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'eudaimonia:link') return;
+    if (!pendingNonce || e.data.nonce !== pendingNonce) return;
+    pendingNonce = '';
+    if (typeof e.data.userId !== 'string' || typeof e.data.refreshToken !== 'string') return;
+    ['authToken', 'tokenExpiry'].forEach(function (k) { EudStore.remove(k); });
+    EudStore.setMany({ userId: e.data.userId, refreshToken: e.data.refreshToken, linkedAccount: true });
+    loadSynced().then(function () { renderPicks(false); });
+  });
+
+  function unlink(quiet) {
+    ['authToken', 'tokenExpiry', 'userId', 'refreshToken', 'linkedAccount', 'syncedProfileCache']
+      .forEach(function (k) { EudStore.remove(k); });
+    synced = null;
+    if (quiet === true) return;
+    if (getGoals()) renderPicks(false); else renderIntro();
+  }
+
+  // Read the account's goals; fall back to the last copy if the read fails.
+  // If the account no longer has any (sync turned off in the web app), the
+  // link is dropped rather than showing stale goals.
+  async function loadSynced() {
+    if (!isLinked()) return;
+    var r = await EudApi.getSyncedProfile();
+    if (r.live && !r.profile) { unlink(true); return; }
+    if (r.profile) {
+      synced = r.profile;
+      EudStore.set('syncedProfileCache', r.profile);
+    } else {
+      synced = EudStore.get('syncedProfileCache', null);
+    }
+  }
   function setGoals(text) {
     if (preview) { memGoals = text; return; }
     EudStore.setMany({ moveToward: text, shareKeywords: $('share').checked });
@@ -134,14 +195,18 @@
       return;
     }
     var exposures = preview ? {} : EudStore.get('promoExposures', {});
-    var goals = popularOnly ? '' : (getGoals() || '');
-    var ranked = goals ? EudMatch.rankPicks(pool.promos, { moveToward: goals }, exposures) : [];
+    var profile = popularOnly ? null : activeProfile();
+    var goals = profile ? profile.moveToward : '';
+    // A linked visitor's own picks are left out, as in the web app.
+    var me = isLinked() ? EudStore.get('userId', '') : '';
+    var promos = me ? pool.promos.filter(function (p) { return p.userId !== me; }) : pool.promos;
+    var ranked = goals ? EudMatch.rankPicks(promos, profile, exposures) : [];
     var shown = ranked.slice(0, count);
     var note;
     if (shown.length) {
       note = 'Picks for what you’re working towards.';
     } else {
-      shown = EudMatch.unmatchedPicks(pool.promos, []).slice(0, count);
+      shown = EudMatch.unmatchedPicks(promos, []).slice(0, count);
       note = goals
         ? 'Nothing matches your goals yet, so here are a few others.'
         : 'A few picks from people building things.';
@@ -157,6 +222,10 @@
     shown.forEach(function (p) { list.appendChild(card(p)); });
     $('picksNote').textContent = note;
     $('edit').textContent = goals ? 'Change my goals' : 'Match to my goals';
+    var linkedNow = isLinked() && !!synced;
+    show($('edit'), !linkedNow);
+    show($('linkedRow'), linkedNow);
+    show($('unlinkedRow'), !preview && !linkedNow);
     status('');
     show($('picks'), true);
     bumpExposures(shown.map(function (p) { return p.id; }), pool.promos.map(function (p) { return p.id; }));
@@ -184,11 +253,18 @@
   $('go').addEventListener('click', submit);
   $('skip').addEventListener('click', function () { renderPicks(true); });
   $('edit').addEventListener('click', renderIntro);
+  $('unlink').addEventListener('click', function () { unlink(false); });
+  $('linkedRow').querySelector('a').href = location.origin + '/app/#/profile';
+  Array.prototype.forEach.call(document.querySelectorAll('.linkBtn'), function (b) { b.addEventListener('click', startLink); });
+  if (preview) Array.prototype.forEach.call(document.querySelectorAll('.linkrow'), function (n) { n.hidden = true; });
   $('goals').addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit();
   });
   if (typeof ResizeObserver === 'function') new ResizeObserver(postHeight).observe(document.documentElement);
   window.addEventListener('load', postHeight);
 
-  if (getGoals()) renderPicks(false); else renderIntro();
+  (async function () {
+    if (isLinked()) { status('Finding picks…'); await loadSynced(); }
+    if (activeProfile()) renderPicks(false); else renderIntro();
+  })();
 })();

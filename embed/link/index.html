@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://eudaimonia-project.netlify.app; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>Use my goals · Eudaimonia</title>
+  <link rel="icon" href="../../app/img/logo48.png">
+  <link rel="stylesheet" href="../../app/css/app.css">
+</head>
+<body>
+  <header class="top">
+    <span class="brand"><img src="../../app/img/logo128.png" alt="" width="34" height="34"><span>Eudaimonia</span></span>
+  </header>
+  <main id="main">
+    <section id="ask" hidden>
+      <h1>Use your goals on <span class="hostname">this site</span>?</h1>
+      <p class="lede">The picks there will match what you've told Eudaimonia, and your check-ins will update them there and on every other site you link.</p>
+      <div class="panel"><p class="hint">Your goals</p><p id="goalsPreview"></p></div>
+      <p class="fine">I'll keep a private copy of your goals on your anonymous account. Only you can read it. <span class="hostname">This site</span> never sees your goals. You can turn this off in your profile, which deletes the copy.</p>
+      <div class="actions">
+        <button id="yes" class="btn btn-fill" type="button">Use my goals</button>
+        <button id="no" class="btn" type="button">Not now</button>
+      </div>
+      <p id="err" class="error" role="alert" hidden></p>
+    </section>
+
+    <section id="noGoals" hidden>
+      <h1>You haven't set any goals in this browser yet</h1>
+      <p class="lede">Set them up in the web app (it takes a minute), then come back to the site and tap "Use my Eudaimonia goals" again.</p>
+      <div class="actions"><a class="btn btn-fill" href="../../app/" target="_blank" rel="noopener">Open Eudaimonia</a></div>
+    </section>
+
+    <section id="done" hidden>
+      <h1>Done</h1>
+      <p class="lede">Your picks on <span class="hostname">this site</span> now follow your goals. This window will close itself.</p>
+    </section>
+
+    <section id="orphan" hidden>
+      <h1>Open this from a site's Eudaimonia picks</h1>
+      <p class="lede">This page links a blog's picks to your goals, so it only works when opened from the "Use my Eudaimonia goals" link on that blog.</p>
+    </section>
+  </main>
+  <script src="../../app/js/store.js"></script>
+  <script src="../../app/js/api.js"></script>
+  <script src="link.js"></script>
+</body>
+</html>
