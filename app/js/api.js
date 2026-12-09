@@ -11,7 +11,7 @@
 //   GET  firestore  users/{uid}                  (own token balance, signed in)
 //   POST functions  claim-onboarding   {}                       (signed in)
 //   POST functions  earn-checkin       { responses: n }         (signed in)
-//   POST functions  record-click       { promoId }
+//   POST functions  record-click       { promoId }  (+ { siteId, host } from the blog embed)
 //   POST functions  record-glad        { promoId, answer }      (new on web)
 //   POST functions  aggregate-keywords { moveToward, moveAway, dailyHabits,
 //                                        productCategories }    (only if sharing is on)
@@ -19,6 +19,8 @@
 //   OPTIONS functions spend, check-url  (no body; wakes them when the add view opens)
 //   POST functions  spend   { action:'promote', url, title, description,
 //                             keywords, email, isFirstPromotion } (signed in)
+//   POST functions  embed-site { action, domain?, email?, siteId? } (signed in;
+//                             embed/ owner page only; email sent once, to register)
 // Nothing else. The page's CSP (connect-src) enforces that list at the
 // browser level. The email is sent once, with the first pick only, exactly
 // as the extension does: spend stores a one-way SHA-256 of it (anti-spam
@@ -199,7 +201,16 @@ var EudApi = (function () {
     }
   }
 
-  function recordClick(promoId) { return openFn('record-click', { promoId: promoId }); }
+  // `fromSite` ({ siteId, host }) is sent only by the blog embed, so the
+  // hosting site can be credited its share of the click.
+  function recordClick(promoId, fromSite) {
+    var body = { promoId: promoId };
+    if (fromSite && fromSite.siteId) { body.siteId = fromSite.siteId; body.host = fromSite.host || ''; }
+    return openFn('record-click', body);
+  }
+  function embedSite(action, data) {
+    return callFn('embed-site', Object.assign({ action: action }, data || {}), SPEND_TIMEOUT_MS);
+  }
   // Resolves true once the count is settled: recorded, or the promotion no
   // longer exists (404), in which case retrying could never succeed.
   async function recordGlad(promoId, answer) {
@@ -389,6 +400,7 @@ var EudApi = (function () {
     getBalance: getBalance,
     getPromotionPool: getPromotionPool,
     recordClick: recordClick,
+    embedSite: embedSite,
     recordGlad: recordGlad,
     aggregateKeywords: aggregateKeywords,
     claimOnboarding: claimOnboarding,

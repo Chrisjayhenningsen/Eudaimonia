@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Same request list as the web app (see app/js/api.js). Framing by other
+       sites is allowed by the frame-ancestors header in netlify.toml. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://eudaimonia-project.netlify.app; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Eudaimonia picks</title>
+  <link rel="stylesheet" href="frame.css">
+</head>
+<body>
+  <div class="unit" id="unit">
+    <div class="label">
+      <img src="../../app/img/logo48.png" alt="" width="18" height="18">
+      <span>Picks by <a href="https://eudaimonia-project.netlify.app/" target="_blank" rel="noopener">Eudaimonia</a></span>
+    </div>
+
+    <!-- First visit: the mission, then the one question -->
+    <section id="intro" hidden>
+      <h2>Ads that answer to your future self</h2>
+      <p class="lede"><span class="hostname">This site</span> doesn't show ads built to catch your impulses. It shows things other people are building for goals like yours, and each one you open helps keep <span class="hostname">this site</span> going.</p>
+      <label class="q" for="goals">What are you working towards, and what habits help you get there?</label>
+      <textarea id="goals" rows="3" autocomplete="off" placeholder="Run a 10k by spring&#10;Write every morning"></textarea>
+      <p id="goalsError" class="error" role="alert" hidden>Write a few words so I have something to match.</p>
+      <label class="check">
+        <input type="checkbox" id="share" checked>
+        <span>Share my goal phrases anonymously, so builders can see what people want</span>
+      </label>
+      <div class="row">
+        <button id="go" class="btn btn-fill" type="button">Show my picks</button>
+        <button id="skip" class="link" type="button">Just show popular picks</button>
+      </div>
+      <p class="fine">Saved in this browser only. No account, no tracking across sites.</p>
+    </section>
+
+    <!-- Picks -->
+    <section id="picks" hidden>
+      <p id="picksNote" class="lede"></p>
+      <div id="cards" class="cards"></div>
+      <div class="row foot">
+        <span class="fine">Opening a pick supports <span class="hostname">this site</span>.</span>
+        <button id="edit" class="link" type="button">Change my goals</button>
+      </div>
+    </section>
+
+    <p id="status" class="fine" hidden></p>
+  </div>
+
+  <script src="../../app/js/store.js"></script>
+  <script src="../../app/js/api.js"></script>
+  <script src="../../app/js/match.js"></script>
+  <script src="frame.js"></script>
+</body>
+</html>

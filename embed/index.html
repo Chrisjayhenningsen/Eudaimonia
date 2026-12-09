@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; frame-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://eudaimonia-project.netlify.app; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="color-scheme" content="light dark">
+  <title>Put Eudaimonia picks on your site</title>
+  <link rel="icon" href="../app/img/logo48.png">
+  <link rel="stylesheet" href="../app/css/app.css">
+  <link rel="stylesheet" href="embed.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="../app/#/picks" aria-label="Eudaimonia web app">
+      <img src="../app/img/logo128.png" alt="" width="34" height="34">
+      <span>Eudaimonia</span>
+    </a>
+  </header>
+
+  <main id="main">
+    <p class="eyebrow">For your blog or site</p>
+    <h1>Ads your readers' future selves would thank you for</h1>
+    <p class="lede">Paste two lines into your site and it shows picks matched to what each reader is working towards, instead of ads built to catch their impulses. When a reader opens one, 30% of what the builder pays for that click is credited to you.</p>
+
+    <section id="registerBox" class="panel" aria-labelledby="regTitle">
+      <h2 id="regTitle">Get your snippet</h2>
+      <label class="field" for="domain">Your site's address</label>
+      <input type="url" id="domain" placeholder="myblog.com" autocomplete="url" inputmode="url">
+      <label class="field" for="email">Your email</label>
+      <input type="email" id="email" placeholder="you@example.com" autocomplete="email">
+      <p class="hint">Only a one-way fingerprint of it is stored, as when you add a pick. It's how you'd prove the earnings are yours if cash payouts arrive.</p>
+      <p id="regError" class="error" role="alert" hidden></p>
+      <div class="actions"><button id="regBtn" class="btn btn-fill" type="button">Get my snippet</button></div>
+    </section>
+
+    <section id="sites" hidden aria-labelledby="sitesTitle">
+      <h2 id="sitesTitle">Your sites</h2>
+      <div id="siteList"></div>
+    </section>
+
+    <section class="panel how">
+      <h2>How the credit works</h2>
+      <p>A builder's pick has a budget in tokens, and each click spends one. A click from your site that spends one credits you 0.3 tokens. Whole tokens can be moved to your balance any time and spent on picks of your own.</p>
+      <p>To keep it fair, a reader earns you credit for at most three clicks a day, clicks on your own picks don't count, and the click has to come from your site's address.</p>
+      <p>Your earnings are kept in their own ledger, separate from your balance. Cash payouts aren't available yet. If they arrive, credit you haven't moved would count towards them.</p>
+    </section>
+
+    <p class="fine">Readers' goals stay in their own browser. The snippet reads nothing from your pages except their address.</p>
+  </main>
+
+  <template id="siteTpl">
+    <article class="panel site">
+      <h3 class="site-domain"></h3>
+      <dl class="figures">
+        <div><dt>Credited clicks</dt><dd class="f-clicks"></dd></div>
+        <div><dt>Earned</dt><dd class="f-earned"></dd></div>
+        <div><dt>Ready to move</dt><dd class="f-avail"></dd></div>
+      </dl>
+      <div class="actions">
+        <button class="btn claim" type="button"></button>
+        <button class="btn refresh" type="button">Refresh</button>
+      </div>
+      <p class="claim-msg note" role="status" hidden></p>
+      <label class="field">Your snippet</label>
+      <pre class="snippet"><code></code></pre>
+      <div class="actions"><button class="btn copy" type="button">Copy snippet</button></div>
+      <details class="preview">
+        <summary>Preview</summary>
+        <p class="hint">Nothing you type here is saved, and opening a pick here isn't counted.</p>
+        <div class="preview-slot"></div>
+      </details>
+    </article>
+  </template>
+
+  <script src="../app/js/store.js"></script>
+  <script src="../app/js/api.js"></script>
+  <script src="setup.js"></script>
+</body>
+</html>

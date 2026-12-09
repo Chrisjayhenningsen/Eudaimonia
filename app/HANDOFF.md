@@ -70,3 +70,12 @@ Phase 1 (the loop) is live on the preview. Adding a pick from the web (`#/add`) 
 - The rate limiter writes to a `rateLimits` collection with an `expiresAt` field. Without a Firestore TTL policy on that field the documents accumulate.
 - Matching is case-sensitive on promotion keywords (inherited from the extension): a keyword stored as "Running" never matches.
 - `backend/` on Chris's disk (runbooks, older function copies, a backfill script) was not added to the repo.
+
+## Blog embed (branch `embed`, 2026-12-09)
+- Snippet: `<div data-eudaimonia-site="ID"></div>` + `embed/widget.js`, which mounts a sandboxed iframe of `embed/frame/` and resizes it by postMessage.
+- Frame: first visit shows the mission and the goal question; then the top 3 picks, ranked by `EudMatch.rankPicks`. Its storage is partitioned per hosting site by the browser.
+- Owner page `embed/` (same origin as `/app`, same anonymous account): register a domain (email hashed), get the snippet, preview (saves nothing and records no clicks), see earnings, move whole tokens to the balance.
+- Credit: `record-click` with `{ siteId, host }` credits the site 300 milli-tokens (30%) per charged click, in the same transaction, plus a `siteCredits` ledger row. No credit for: wrong host, the owner's own picks, an empty budget, over 3 credits per IP per site per day, or over 500 per site per day. Rules in `netlify/functions/_embed.js`.
+- Ledger on `sites/{id}`: `earnedMilli`, `claimedMilli`, `paidOutMilli` (always 0; kept for future cash payouts). New function `embed-site` (register, list, status, claim).
+- `netlify.toml`: `frame-ancestors *` on `/embed/frame/*` overrides the site-wide `X-Frame-Options: DENY` there only.
+- Tests: `node app/tests/embed.test.js` (in-memory Firestore stand-in). Checked in headless Chrome with a cross-site test blog: light and dark at 380px, click carries siteId and host, preview saves nothing.
