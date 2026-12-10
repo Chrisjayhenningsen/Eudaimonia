@@ -1,0 +1,17 @@
+/* Owner page extras on top of app/css/app.css */
+.site { margin-top: 14px; }
+.site-domain { font-family: var(--serif); font-weight: 400; font-size: 1.25rem; margin: 0 0 10px; overflow-wrap: anywhere; }
+.figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
+.figures div { background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+.figures dt { color: var(--muted); font-size: 0.8rem; }
+.figures dd { margin: 2px 0 0; font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.snippet {
+  background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+  padding: 12px 14px; margin: 0; overflow-x: auto; font-size: 0.82rem; line-height: 1.5;
+  white-space: pre-wrap; word-break: break-all;
+}
+.preview { margin-top: 18px; }
+.preview summary { cursor: pointer; color: var(--accent); font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.preview iframe { display: block; width: 100%; border: 0; height: 320px; }
+.panel h2, .how h2 { margin-top: 0; font-size: 1.15rem; }
+#sites h2 { margin-top: 30px; }

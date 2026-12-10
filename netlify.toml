@@ -11,3 +11,19 @@
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+
+# Blog embed. The frame must be framable by any site: a CSP frame-ancestors
+# header makes browsers ignore the site-wide X-Frame-Options: DENY above
+# (CSP takes precedence wherever both are sent). Short caches keep embed
+# loads cheap on bandwidth without pinning a broken version for long.
+[[headers]]
+  for = "/embed/frame/*"
+  [headers.values]
+    Content-Security-Policy = "frame-ancestors *"
+    Cache-Control = "public, max-age=600"
+
+[[headers]]
+  for = "/embed/widget.js"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Cache-Control = "public, max-age=3600"

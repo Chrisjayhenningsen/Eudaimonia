@@ -8,10 +8,11 @@
 //   GET  firestore  promotions                   (public read)
 //   POST identitytoolkit accounts:signUp         (anonymous account, no body data)
 //   POST securetoken token                       (refresh that anonymous account)
-//   GET  firestore  users/{uid}                  (own token balance, signed in)
+//   GET  firestore  users/{uid}                  (own token balance, and the synced
+//                                                 goals if sync is on; signed in)
 //   POST functions  claim-onboarding   {}                       (signed in)
 //   POST functions  earn-checkin       { responses: n }         (signed in)
-//   POST functions  record-click       { promoId }
+//   POST functions  record-click       { promoId }  (+ { siteId, host } from the blog embed)
 //   POST functions  record-glad        { promoId, answer }      (new on web)
 //   POST functions  aggregate-keywords { moveToward, moveAway, dailyHabits,
 //                                        productCategories }    (only if sharing is on)
@@ -19,6 +20,10 @@
 //   OPTIONS functions spend, check-url  (no body; wakes them when the add view opens)
 //   POST functions  spend   { action:'promote', url, title, description,
 //                             keywords, email, isFirstPromotion } (signed in)
+//   POST functions  sync-profile { action:'put', profile } | { action:'delete' }
+//                             (signed in; only if "use my goals on other sites" is on)
+//   POST functions  embed-site { action, domain?, email?, siteId? } (signed in;
+//                             embed/ owner page only; email sent once, to register)
 // Nothing else. The page's CSP (connect-src) enforces that list at the
 // browser level. The email is sent once, with the first pick only, exactly
 // as the extension does: spend stores a one-way SHA-256 of it (anti-spam
@@ -199,7 +204,16 @@ var EudApi = (function () {
     }
   }
 
-  function recordClick(promoId) { return openFn('record-click', { promoId: promoId }); }
+  // `fromSite` ({ siteId, host }) is sent only by the blog embed, so the
+  // hosting site can be credited its share of the click.
+  function recordClick(promoId, fromSite) {
+    var body = { promoId: promoId };
+    if (fromSite && fromSite.siteId) { body.siteId = fromSite.siteId; body.host = fromSite.host || ''; }
+    return openFn('record-click', body);
+  }
+  function embedSite(action, data) {
+    return callFn('embed-site', Object.assign({ action: action }, data || {}), SPEND_TIMEOUT_MS);
+  }
   // Resolves true once the count is settled: recorded, or the promotion no
   // longer exists (404), in which case retrying could never succeed.
   async function recordGlad(promoId, answer) {
@@ -319,6 +333,41 @@ var EudApi = (function () {
     }
   }
 
+  // ─── Synced goals (opt-in) ────────────────────────────────────────────────
+  var PROFILE_FIELDS = ['moveToward', 'moveAway', 'dailyHabits', 'productCategories'];
+
+  function syncProfile(profile) {
+    var clean = {};
+    PROFILE_FIELDS.forEach(function (k) { clean[k] = (profile && profile[k]) || ''; });
+    return callFn('sync-profile', { action: 'put', profile: clean });
+  }
+  function unsyncProfile() { return callFn('sync-profile', { action: 'delete' }); }
+
+  // Resolves { profile, live }: profile is the account's synced goals or null
+  // if it has none (sync turned off); live is false when the read itself
+  // failed, so the caller can fall back to a cached copy.
+  async function getSyncedProfile() {
+    try {
+      var user = await ensureAuthenticated();
+      if (!user) return { profile: null, live: false };
+      var res = await timedFetch(FIRESTORE_URL + '/users/' + user.uid, {
+        headers: { 'Authorization': 'Bearer ' + user.token }
+      });
+      if (res.status === 404) return { profile: null, live: true };
+      if (!res.ok) return { profile: null, live: false };
+      var data = await res.json();
+      var m = data.fields && data.fields.syncedProfile && data.fields.syncedProfile.mapValue;
+      if (!m || !m.fields) return { profile: null, live: true };
+      var out = {};
+      PROFILE_FIELDS.concat(['updatedAt']).forEach(function (k) {
+        out[k] = (m.fields[k] && m.fields[k].stringValue) || '';
+      });
+      return { profile: out.moveToward ? out : null, live: true };
+    } catch (e) {
+      return { profile: null, live: false };
+    }
+  }
+
   // ─── Promotions ───────────────────────────────────────────────────────────
   // Returns an array, or null when the request itself failed (so the page can
   // tell "nothing shared yet" apart from "couldn't reach the server").
@@ -389,6 +438,10 @@ var EudApi = (function () {
     getBalance: getBalance,
     getPromotionPool: getPromotionPool,
     recordClick: recordClick,
+    embedSite: embedSite,
+    syncProfile: syncProfile,
+    unsyncProfile: unsyncProfile,
+    getSyncedProfile: getSyncedProfile,
     recordGlad: recordGlad,
     aggregateKeywords: aggregateKeywords,
     claimOnboarding: claimOnboarding,

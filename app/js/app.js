@@ -15,7 +15,7 @@
   var ALL_KEYS = PROFILE_KEYS.concat([
     'setupComplete', 'setupDate', 'lastCheckin', 'checkinHistory', 'shareKeywords', 'promoterEmail',
     'authToken', 'userId', 'refreshToken', 'tokenExpiry', 'cachedBalance',
-    'promoPoolCache', 'promoExposures', 'openedPicks', 'gladAnswered', 'myPromotions'
+    'promoPoolCache', 'promoExposures', 'openedPicks', 'gladAnswered', 'myPromotions', 'syncGoals'
   ]);
   var VIEWS = ['start', 'picks', 'checkin', 'profile', 'add'];
   var TITLES = { start: 'Eudaimonia', picks: 'Picks · Eudaimonia', checkin: 'Check-in · Eudaimonia', profile: 'Profile · Eudaimonia', add: 'Add a pick · Eudaimonia' };
@@ -41,6 +41,9 @@
 
   function show(node, on) { node.hidden = !on; }
   function getProfile() { return EudStore.getMany(PROFILE_KEYS); }
+  // Opt-in: keep the account's private copy of the goals current (used by
+  // linked blog widgets). Best-effort and not awaited.
+  function pushSync() { if (EudStore.get('syncGoals', false)) EudApi.syncProfile(getProfile()); }
   function lines(text) { return (text || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean); }
 
   // ─── Router ───────────────────────────────────────────────────────────────
@@ -425,6 +428,7 @@
     if (linesChanged || update.moveToward) {
       done.appendChild(el('p', { text: 'Your goals have been updated, and your picks will follow.' }));
       if (EudStore.get('shareKeywords', false)) EudApi.aggregateKeywords(getProfile());
+      pushSync();
     }
     done.appendChild(el('div', { class: 'actions' }, [el('a', { class: 'btn btn-fill', href: '#/picks', text: 'Back to my picks' })]));
 
@@ -441,6 +445,7 @@
     $('pProducts').value = p.productCategories || '';
     $('pHabits').value = p.dailyHabits || '';
     $('pShare').checked = !!EudStore.get('shareKeywords', false);
+    $('pSync').checked = !!EudStore.get('syncGoals', false);
     show($('profileStatus'), false);
     show($('pEmailError'), false);
 
@@ -468,6 +473,11 @@
       shareKeywords: share
     });
     if (share) EudApi.aggregateKeywords(getProfile());
+    var sync = $('pSync').checked;
+    var wasSync = !!EudStore.get('syncGoals', false);
+    EudStore.set('syncGoals', sync);
+    if (sync) pushSync();
+    else if (wasSync) EudApi.unsyncProfile();
     go('picks');
   }
 
@@ -738,7 +748,7 @@
   }
 
   var eraseArmedUntil = 0;
-  function erase() {
+  async function erase() {
     var btn = $('eraseBtn');
     if (Date.now() > eraseArmedUntil) {
       eraseArmedUntil = Date.now() + 6000;
@@ -746,8 +756,16 @@
       setTimeout(function () { btn.textContent = 'Erase everything on this device'; eraseArmedUntil = 0; }, 6000);
       return;
     }
-    ALL_KEYS.forEach(function (k) { EudStore.remove(k); });
     eraseArmedUntil = 0;
+    // The synced copy lives on the account, so delete it while this device
+    // can still sign in as that account.
+    if (EudStore.get('syncGoals', false)) {
+      btn.disabled = true;
+      btn.textContent = 'Erasing…';
+      await EudApi.unsyncProfile();
+      btn.disabled = false;
+    }
+    ALL_KEYS.forEach(function (k) { EudStore.remove(k); });
     btn.textContent = 'Erase everything on this device';
     $('startGoals').value = '';
     $('startEmail').value = '';
