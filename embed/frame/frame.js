@@ -8,6 +8,11 @@
 // question only opens if the reader asks for it. The mission sits behind ⓘ.
 // Full: the original layout, which leads with the mission and the question.
 //
+// Page context: on start the frame asks widget.js for a few frequent words
+// from the hosting page (eudaimonia:ready -> eudaimonia:context). When the
+// reader has no goals, or nothing matches them, the pick is matched to those
+// words before falling back to a generic one. The words stay in this frame.
+//
 // Two states:
 //   no goals saved here -> the mission and the one question
 //   goals saved         -> top picks, ranked exactly as in the web app
@@ -47,6 +52,27 @@
   var memGoals = null; // preview only
   var pendingNonce = '';
   var synced = null;    // the linked account's goals, once read
+  var pageWords = [];   // from the hosting page, via widget.js
+
+  // Ask the hosting page for context; give up after 600ms so an old snippet
+  // (or data-context="off" on a slow page) never holds the widget back.
+  function getPageContext() {
+    if (preview || window.parent === window) return Promise.resolve();
+    return new Promise(function (resolve) {
+      var done = false;
+      function finish() { if (!done) { done = true; window.removeEventListener('message', onCtx); resolve(); } }
+      function onCtx(e) {
+        if (e.source !== window.parent || !e.data || e.data.type !== 'eudaimonia:context') return;
+        if (Array.isArray(e.data.words)) {
+          pageWords = e.data.words.filter(function (w) { return typeof w === 'string' && /^[a-z\u00e0-\u024f]{4,30}$/.test(w); }).slice(0, 20);
+        }
+        finish();
+      }
+      window.addEventListener('message', onCtx);
+      window.parent.postMessage({ type: 'eudaimonia:ready' }, '*');
+      setTimeout(finish, 600);
+    });
+  }
   var lastClickAt = {};
   var exposuresBumped = false;
 
@@ -184,7 +210,7 @@
 
   // The one line under a compact pick: says whether the ad is generic or
   // matched, and offers the next step.
-  function setCompactNote(matched, hasGoals) {
+  function setCompactNote(matched, hasGoals, pageMatched) {
     var n = $('compactNote');
     n.textContent = '';
     var linked = isLinked() && !!synced;
@@ -204,10 +230,10 @@
         n.appendChild(btn('Stop using them here', function () { unlink(false); }));
       }
     } else if (hasGoals) {
-      n.appendChild(document.createTextNode('Nothing matches your goals yet, so this ad is generic. '));
+      n.appendChild(document.createTextNode('Nothing matches your goals yet. '));
       n.appendChild(linked ? editLink('Edit your goals') : btn('Change your goals', renderIntro));
     } else {
-      n.appendChild(document.createTextNode('This ad is generic. '));
+      n.appendChild(document.createTextNode(pageMatched ? 'This ad matches this page. ' : 'This ad is generic. '));
       n.appendChild(btn('Match it to your goals', renderIntro));
     }
     show(n, true);
@@ -243,8 +269,16 @@
     var shown = ranked.slice(0, count);
     var matched = shown.length > 0;
     var note;
-    if (shown.length) {
+    if (!shown.length && pageWords.length) {
+      shown = EudMatch.rankPicks(promos, { moveToward: pageWords.join(' ') }, exposures).slice(0, count);
+    }
+    var pageMatched = !matched && shown.length > 0;
+    if (matched) {
       note = 'Picks for what you’re working towards.';
+    } else if (shown.length) {
+      note = goals
+        ? 'Nothing matches your goals yet, so here are picks related to this page.'
+        : 'Picks related to this page.';
     } else {
       shown = EudMatch.unmatchedPicks(promos, []).slice(0, count);
       note = goals
@@ -261,7 +295,7 @@
     list.textContent = '';
     shown.forEach(function (p) { list.appendChild(card(p)); });
     $('picksNote').textContent = note;
-    if (compact) setCompactNote(matched, !!goals);
+    if (compact) setCompactNote(matched, !!goals, pageMatched);
     $('edit').textContent = goals ? 'Change my goals' : 'Match to my goals';
     var linkedNow = isLinked() && !!synced;
     show($('edit'), !linkedNow);
@@ -312,7 +346,8 @@
   window.addEventListener('load', postHeight);
 
   (async function () {
-    if (isLinked()) { status('Finding picks…'); await loadSynced(); }
+    status('Finding picks…');
+    await Promise.all([getPageContext(), isLinked() ? loadSynced() : null]);
     if (compact || activeProfile()) renderPicks(false); else renderIntro();
   })();
 })();
