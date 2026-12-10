@@ -4,7 +4,9 @@
 (function () {
   'use strict';
 
-  var ORIGIN = 'https://eudaimonia-project.netlify.app';
+  // This page's own origin, so a deploy preview hands out a snippet that
+  // loads the preview's widget (production's until this is merged).
+  var ORIGIN = location.origin;
   var sites = EudStore.get('mySites', []); // [{ siteId, domain }], device copy
 
   function $(id) { return document.getElementById(id); }
