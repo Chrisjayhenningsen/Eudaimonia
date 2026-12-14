@@ -29,7 +29,7 @@ const ok = { site, promo: { userId: 'builder' }, budgetBefore: 3, host: 'myblog.
 assert.deepStrictEqual(E.creditFor(ok), { credit: 300, reason: 'OK' });
 assert.strictEqual(E.creditFor(Object.assign({}, ok, { budgetBefore: 0 })).reason, 'NO_BUDGET');
 assert.strictEqual(E.creditFor(Object.assign({}, ok, { host: 'other.com' })).reason, 'WRONG_HOST');
-assert.strictEqual(E.creditFor(Object.assign({}, ok, { promo: { userId: 'owner' } })).reason, 'OWN_PROMO');
+assert.strictEqual(E.creditFor(Object.assign({}, ok, { promo: { userId: 'owner' } })).credit, 300, 'own ads earn credit too');
 assert.strictEqual(E.creditFor(Object.assign({}, ok, { limitsOk: false })).reason, 'LIMIT');
 assert.strictEqual(E.creditFor(Object.assign({}, ok, { site: null })).reason, 'NO_SITE');
 assert.strictEqual(E.creditFor(Object.assign({}, ok, { site: Object.assign({}, site, { active: false }) })).reason, 'NO_SITE');
@@ -141,10 +141,12 @@ const owner = { authorization: 'Bearer owner' };
   assert.strictEqual(store['sites/' + siteId].earnedMilli, 300);
   assert.strictEqual(Object.keys(store).filter((k) => k.startsWith('siteCredits/')).length, 1);
 
-  // Wrong host, own promo, empty budget, bogus site: click still counts, no credit
-  r = await call(click, { promoId: 'p1', siteId, host: 'elsewhere.com' }, { 'x-ip': '3.3.3.3' });
-  assert.strictEqual(r.data.creditedMilli, 0);
+  // Own ad on own site: credited like any other
   r = await call(click, { promoId: 'own', siteId, host: 'myblog.com' }, { 'x-ip': '4.4.4.4' });
+  assert.strictEqual(r.data.creditedMilli, 300);
+
+  // Wrong host, empty budget, bogus site: click still counts, no credit
+  r = await call(click, { promoId: 'p1', siteId, host: 'elsewhere.com' }, { 'x-ip': '3.3.3.3' });
   assert.strictEqual(r.data.creditedMilli, 0);
   r = await call(click, { promoId: 'empty', siteId, host: 'myblog.com' }, { 'x-ip': '5.5.5.5' });
   assert.strictEqual(r.data.creditedMilli, 0);
@@ -162,8 +164,8 @@ const owner = { authorization: 'Bearer owner' };
     r = await call(click, { promoId: 'q' + i, siteId, host: 'myblog.com' }, { 'x-ip': '7.7.7.7' });
     assert.strictEqual(r.data.creditedMilli, i < 3 ? 300 : 0, 'click ' + i);
   }
-  assert.strictEqual(store['sites/' + siteId].earnedMilli, 1200);
-  assert.strictEqual(store['sites/' + siteId].creditedClicks, 4);
+  assert.strictEqual(store['sites/' + siteId].earnedMilli, 1500);
+  assert.strictEqual(store['sites/' + siteId].creditedClicks, 5);
 
   // Status and claim: owner only, whole tokens only
   assert.strictEqual((await call(embed, { action: 'status', siteId }, { authorization: 'Bearer stranger' })).status, 404);
@@ -176,13 +178,13 @@ const owner = { authorization: 'Bearer owner' };
   assert.strictEqual(cl.data.claimed, 1);
   assert.strictEqual(cl.data.balance, 5);
   assert.strictEqual(store['users/owner'].tokens, 5);
-  assert.strictEqual(cl.data.site.availableMilli, 200);
+  assert.strictEqual(cl.data.site.availableMilli, 500);
   assert.strictEqual((await call(embed, { action: 'claim', siteId }, owner)).data.error, 'NOTHING_TO_CLAIM');
 
   // List recovers the owner's sites
   const ls = await call(embed, { action: 'list' }, owner);
   assert.strictEqual(ls.data.sites.length, 1);
-  assert.strictEqual(ls.data.sites[0].earnedMilli, 1200);
+  assert.strictEqual(ls.data.sites[0].earnedMilli, 1500);
 
   console.log('embed tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });
