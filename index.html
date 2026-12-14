@@ -82,6 +82,48 @@
 
     .nav-cta:hover { background: var(--gold-light); transform: translateY(-1px); }
 
+    .nav-links { display: flex; gap: 28px; }
+    .nav-links a {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      text-decoration: none;
+      transition: color 0.3s ease;
+    }
+    .nav-links a:hover { color: var(--gold); }
+
+    /* Three equal ways in: web app, extension, site embed */
+    .cta-group { flex-direction: column; }
+    .cta-group .ways {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      width: min(900px, 100%);
+    }
+    .way {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 22px 22px 20px;
+      border: 1px solid var(--gold);
+      text-decoration: none;
+      text-align: left;
+      transition: all 0.3s ease;
+    }
+    .way:hover { background: var(--gold); transform: translateY(-2px); box-shadow: 0 8px 32px rgba(201,168,76,0.25); }
+    .way-title {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold);
+      transition: color 0.3s ease;
+    }
+    .way-sub { font-size: 14px; line-height: 1.5; color: var(--text-dim); transition: color 0.3s ease; }
+    .way:hover .way-title, .way:hover .way-sub { color: var(--dark); }
+
     .hero {
       min-height: 100vh;
       display: flex;
@@ -502,6 +544,9 @@
     @media (max-width: 768px) {
       nav { padding: 20px 24px; }
       .hero { padding: 100px 24px 60px; }
+      .nav-links { gap: 16px; }
+      .nav-links a { font-size: 10px; }
+      .cta-group .ways { grid-template-columns: 1fr; }
       .philosophy { padding: 80px 24px; }
       .philosophy::before { display: none; }
       .how { padding: 60px 24px; }
@@ -511,6 +556,10 @@
       footer { padding: 32px 24px; flex-direction: column; text-align: center; }
       .footer-links { justify-content: center; }
     }
+    /* On phones the hero carries the three links, so the nav keeps just the logo */
+    @media (max-width: 560px) {
+      .nav-links { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -519,7 +568,11 @@
     <a class="nav-logo" href="#">
       <span>Eudaimonia</span>
     </a>
-    <a class="nav-cta" href="https://chromewebstore.google.com/detail/eudaimonia/pjmfochokhnbcapfmgapipmdnamehgii" target="_blank">Add to Chrome</a>
+    <div class="nav-links">
+      <a href="/app/">Web app</a>
+      <a href="https://chromewebstore.google.com/detail/eudaimonia/pjmfochokhnbcapfmgapipmdnamehgii" target="_blank">Chrome</a>
+      <a href="/embed/">For your site</a>
+    </div>
   </nav>
 
   <section class="hero">
@@ -529,9 +582,20 @@
     <p class="hero-eyebrow">Block distracting ads. Earn tokens. Discover recommendations aligned with who you actually want to become.</p>
   </p>
     <div class="cta-group">
-      <a class="btn-primary" href="https://chromewebstore.google.com/detail/eudaimonia/pjmfochokhnbcapfmgapipmdnamehgii" target="_blank">
-        <span>Add to Chrome — it's free</span>
-      </a>
+      <div class="ways">
+        <a class="way" href="/app/">
+          <span class="way-title">Use the web app</span>
+          <span class="way-sub">Picks for your goals, in any browser. Nothing to install.</span>
+        </a>
+        <a class="way" href="https://chromewebstore.google.com/detail/eudaimonia/pjmfochokhnbcapfmgapipmdnamehgii" target="_blank">
+          <span class="way-title">Add to Chrome</span>
+          <span class="way-sub">Swap the ads you see on every site for picks that fit your goals.</span>
+        </a>
+        <a class="way" href="/embed/">
+          <span class="way-title">Put picks on your site</span>
+          <span class="way-sub">Two lines for your blog. Earn credit when readers open one.</span>
+        </a>
+      </div>
       <a class="btn-secondary" href="#philosophy">Read the vision ↓</a>
     </div>
   </section>
@@ -540,7 +604,7 @@
   <div class="philosophy-label">What this is</div>
   <div class="reveal">
     <p>
-      <strong>Imagine a society that optimises for the self-actualisation of its members</strong> 
+      <strong>A society that optimises for the self-actualisation of its members</strong> 
       That is the vision behind the Eudaimonia project. Imagine
       living in a society whose emergent intelligence is familiar with and supports your
       self-actualisation, whatever it looks like. A society that constantly surfaces
@@ -556,10 +620,12 @@
     </p>
     <p>
       <strong>Individually defined self-actualisation.</strong> Eudaimonia project tracks
-      your long-term goals and the habits you build to move you towards them. As you review
-      your wording of your ideals and the systems that serve them, you regularly rewrite
-      your description of what self-actualisation means to you, gaining an ever clearer
-      understanding of what you want out of life.
+      your long-term goals and the habits you build to move you towards them. It also
+      incentivises regularly revisiting them, which is a very useful self-reflective habit
+      on its own. As you review your wording of your ideals and the systems that serve
+      them, you regularly rewrite your description of what self-actualisation means to
+      you, gaining an ever clearer understanding of what you want out of life. The output
+      of this introspection is used as the basis of the recommendation engine.
     </p>
     <p>
       <strong>Crowdsourced opportunities.</strong> If you're selling a product or service —
@@ -650,6 +716,8 @@
   <footer>
     <div class="footer-logo">Eudaimonia</div>
     <div class="footer-links">
+      <a href="/app/">Web app</a>
+      <a href="/embed/">For your site</a>
       <a href="https://github.com/Chrisjayhenningsen/Eudaimonia" target="_blank">GitHub</a>
       <a href="https://chromewebstore.google.com/detail/eudaimonia/pjmfochokhnbcapfmgapipmdnamehgii" target="_blank">Chrome Store</a>
       <a href="https://github.com/Chrisjayhenningsen/Eudaimonia/blob/main/privacy-policy.md" target="_blank">Privacy</a>
