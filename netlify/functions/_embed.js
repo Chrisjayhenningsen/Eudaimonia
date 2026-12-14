@@ -61,7 +61,9 @@ function claimableTokens(site) {
 }
 
 // Should this charged click earn the site anything? Pure, so the rules can
-// be tested without Firestore. `budgetBefore` is the promotion's budget
+// be tested without Firestore. A blogger's own ads on their own site do earn
+// credit: clicking one costs them 1 token to get 0.3 back, so there's nothing
+// to game, and it's a fair perk for promoting their own work. `budgetBefore` is the promotion's budget
 // before this click; a click on an empty budget charges nobody, so there is
 // nothing to share.
 function creditFor({ site, promo, budgetBefore, host, limitsOk }) {
@@ -69,7 +71,6 @@ function creditFor({ site, promo, budgetBefore, host, limitsOk }) {
   if (!limitsOk) return { credit: 0, reason: 'LIMIT' };
   if (!(budgetBefore > 0)) return { credit: 0, reason: 'NO_BUDGET' };
   if (!hostMatches(host, site.domain)) return { credit: 0, reason: 'WRONG_HOST' };
-  if (promo && promo.userId && promo.userId === site.ownerUid) return { credit: 0, reason: 'OWN_PROMO' };
   const share = Number.isInteger(site.shareMilli) ? site.shareMilli : DEFAULT_SHARE_MILLI;
   return { credit: Math.max(0, Math.min(MILLI_PER_TOKEN, share)), reason: 'OK' };
 }
