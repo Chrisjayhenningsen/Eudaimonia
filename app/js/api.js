@@ -5,7 +5,9 @@
 // COMPLETE LIST OF REQUESTS
 //   GET  firestore  config/featureFlags          (public read)
 //   GET  firestore  config/blocklist             (public read, only when adding a pick)
-//   GET  firestore  promotions                   (public read)
+//   GET  functions  promotions-feed              (CDN-cached copy of promotions, 15 min)
+//   GET  firestore  promotions                   (public read; fallback, and right
+//                                                 after adding a pick)
 //   POST identitytoolkit accounts:signUp         (anonymous account, no body data)
 //   POST securetoken token                       (refresh that anonymous account)
 //   GET  firestore  users/{uid}                  (own token balance, and the synced
@@ -288,7 +290,7 @@ var EudApi = (function () {
   // if it couldn't be checked.
   async function findMyPromotion(url, sinceMs) {
     var uid = EudStore.get('userId', '');
-    var promos = await refreshPool();
+    var promos = await refreshPool(true);
     if (!uid || !promos) return undefined;
     var n = EudPromote.normalizeUrl(url);
     for (var i = 0; i < promos.length; i++) {
@@ -371,33 +373,49 @@ var EudApi = (function () {
   // ─── Promotions ───────────────────────────────────────────────────────────
   // Returns an array, or null when the request itself failed (so the page can
   // tell "nothing shared yet" apart from "couldn't reach the server").
-  async function fetchPromotions() {
+  function parsePromotions(documents) {
+    return documents.map(function (doc) {
+      var f = doc.fields || {};
+      var int = function (v) { return parseInt((v && v.integerValue) || '0', 10) || 0; };
+      var vals = (f.keywords && f.keywords.arrayValue && f.keywords.arrayValue.values) || [];
+      return {
+        id: doc.name.split('/').pop(),
+        url: (f.url && f.url.stringValue) || '',
+        title: (f.title && f.title.stringValue) || '',
+        description: (f.description && f.description.stringValue) || '',
+        keywords: vals.map(function (v) { return v.stringValue; }).filter(Boolean),
+        timestamp: (f.timestamp && f.timestamp.stringValue) || '',
+        userId: (f.userId && f.userId.stringValue) || '',
+        cost: int(f.cost),
+        budget: int(f.budget),
+        clicks: int(f.clicks),
+        gladYes: int(f.gladYes),
+        gladNo: int(f.gladNo)
+      };
+    });
+  }
+
+  // Normally from the promotions-feed function, which Netlify's CDN caches
+  // for 15 minutes, so page views don't each read every promotion from
+  // Firestore. `direct` (right after you add a pick, or checking whether a
+  // lost spend went through) skips the cache, and so does any feed failure.
+  async function fetchPromotions(direct) {
+    if (!direct) {
+      try {
+        var cached = await timedFetch(FUNCTIONS_BASE + '/promotions-feed', {}, 5000);
+        if (cached.ok) {
+          var feed = await cached.json();
+          if (feed && Array.isArray(feed.documents)) return parsePromotions(feed.documents);
+        }
+      } catch (e) { /* fall through to Firestore */ }
+    }
     try {
       // Explicit pageSize so a growing pool can't be cut off at a page
       // boundary (today all 72 promotions arrive in one page either way).
       var res = await timedFetch(FIRESTORE_URL + '/promotions?pageSize=300');
       if (!res.ok) return null;
       var data = await res.json();
-      if (!data.documents) return [];
-      return data.documents.map(function (doc) {
-        var f = doc.fields || {};
-        var int = function (v) { return parseInt((v && v.integerValue) || '0', 10) || 0; };
-        var vals = (f.keywords && f.keywords.arrayValue && f.keywords.arrayValue.values) || [];
-        return {
-          id: doc.name.split('/').pop(),
-          url: (f.url && f.url.stringValue) || '',
-          title: (f.title && f.title.stringValue) || '',
-          description: (f.description && f.description.stringValue) || '',
-          keywords: vals.map(function (v) { return v.stringValue; }).filter(Boolean),
-          timestamp: (f.timestamp && f.timestamp.stringValue) || '',
-          userId: (f.userId && f.userId.stringValue) || '',
-          cost: int(f.cost),
-          budget: int(f.budget),
-          clicks: int(f.clicks),
-          gladYes: int(f.gladYes),
-          gladNo: int(f.gladNo)
-        };
-      });
+      return parsePromotions(data.documents || []);
     } catch (e) {
       return null;
     }
@@ -413,18 +431,18 @@ var EudApi = (function () {
 
     if (hasCache && !forceRefresh && age < POOL_TTL_MS) return { promos: cache.promos, state: 'fresh' };
     if (hasCache && !forceRefresh) {
-      refreshPool();
+      refreshPool(false);
       return { promos: cache.promos, state: 'stale' };
     }
-    var promos = await refreshPool();
+    var promos = await refreshPool(!!forceRefresh);
     if (promos) return { promos: promos, state: 'fresh' };
     if (hasCache) return { promos: cache.promos, state: 'offline-cache' };
     return { promos: [], state: 'failed' };
   }
 
-  function refreshPool() {
-    if (poolRefreshing) return poolRefreshing;
-    poolRefreshing = fetchPromotions().then(function (promos) {
+  function refreshPool(direct) {
+    if (poolRefreshing && !direct) return poolRefreshing;
+    poolRefreshing = fetchPromotions(direct).then(function (promos) {
       if (promos) EudStore.set('promoPoolCache', { promos: promos, cachedAt: Date.now() });
       return promos;
     }).finally(function () { poolRefreshing = null; });
