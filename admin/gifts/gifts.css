@@ -1,0 +1,21 @@
+.list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 28px; }
+.list-head h2 { margin: 0; }
+.gift { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.gift-label { font-weight: 600; overflow-wrap: anywhere; }
+.gift-meta { color: var(--muted); font-size: 0.85rem; grid-column: 1; }
+.gift-state { font-size: 0.85rem; font-weight: 600; }
+.gift-state.claimed { color: var(--accent); }
+.gift-state.revoked { color: var(--muted); text-decoration: line-through; }
+.gift .btn { grid-row: 1 / span 2; grid-column: 2; min-height: 36px; padding: 6px 14px; }
+#gLink { font-size: 0.85rem; }
+input[type="password"], input[type="number"] {
+  width: 100%; display: block;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 14px 16px; font: inherit; line-height: 1.5;
+}
+input[type="number"] { max-width: 9rem; }
+input[type="password"]:focus-visible, input[type="number"]:focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 1px; border-color: transparent;
+}
+.panel h2 { margin-top: 0; }

@@ -17,8 +17,8 @@
     'authToken', 'userId', 'refreshToken', 'tokenExpiry', 'cachedBalance',
     'promoPoolCache', 'promoExposures', 'openedPicks', 'gladAnswered', 'myPromotions', 'syncGoals'
   ]);
-  var VIEWS = ['start', 'picks', 'checkin', 'profile', 'add'];
-  var TITLES = { start: 'Eudaimonia', picks: 'Picks · Eudaimonia', checkin: 'Check-in · Eudaimonia', profile: 'Profile · Eudaimonia', add: 'Add a pick · Eudaimonia' };
+  var VIEWS = ['start', 'picks', 'checkin', 'profile', 'add', 'gift'];
+  var TITLES = { start: 'Eudaimonia', picks: 'Picks · Eudaimonia', checkin: 'Check-in · Eudaimonia', profile: 'Profile · Eudaimonia', add: 'Add a pick · Eudaimonia', gift: 'A gift of tokens · Eudaimonia' };
 
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   var exposuresBumped = false; // count one exposure per page load, not per tab switch
@@ -49,8 +49,16 @@
   // ─── Router ───────────────────────────────────────────────────────────────
   function route() {
     var name = (location.hash || '').replace(/^#\/?/, '') || 'picks';
+    // #/gift/<code>: take the code, then drop it from the address bar and
+    // history so it isn't left lying around after it's been used.
+    var giftCode = null;
+    if (name.indexOf('gift/') === 0) {
+      giftCode = name.slice(5);
+      name = 'gift';
+      try { history.replaceState(null, '', '#/gift'); } catch (e) {}
+    }
     var ready = !!EudStore.get('setupComplete', false);
-    if (!ready && name !== 'add') name = 'start';
+    if (!ready && name !== 'add' && name !== 'gift') name = 'start';
     else if (name === 'start' || !TITLES[name]) name = 'picks';
 
     VIEWS.forEach(function (v) { show($('view-' + v), v === name); });
@@ -65,6 +73,7 @@
     if (name === 'checkin') renderCheckin();
     if (name === 'profile') renderProfile();
     if (name === 'add') renderAdd();
+    if (name === 'gift') renderGift(giftCode);
 
     if (!firstRoute) {
       window.scrollTo(0, 0);
@@ -77,6 +86,50 @@
   function go(name) {
     if (location.hash === '#/' + name) route();
     else location.hash = '#/' + name;
+  }
+
+  // ─── Gift link ─────────────────────────────────────────────────────────────
+  // Works before setup: the usual recipient is a builder who came to add a
+  // pick. Claiming twice from the same account is harmless (server says
+  // alreadyClaimed and credits nothing).
+  var GIFT_MESSAGES = {
+    GIFT_NOT_FOUND: "This gift link doesn't work. Check it was copied in full, or ask whoever sent it for a new one.",
+    GIFT_CLAIMED: 'This gift has already been claimed.',
+    GIFT_REVOKED: 'This gift link has been cancelled.',
+    AUTH_REQUIRED: "I couldn't set up your anonymous account. A VPN or content blocker is the usual cause. Turn it off for this site and try the link again.",
+    rate_limited: 'Too many tries from this connection. Wait an hour and try the link again.',
+    NETWORK: "I couldn't reach the server. Nothing was claimed, so it's safe to try again."
+  };
+
+  async function renderGift(code) {
+    show($('giftDone'), false);
+    show($('giftNote'), false);
+    show($('giftRetry'), false);
+    if (!code) {
+      $('giftStatus').textContent = 'Open the link from your email to claim your gift.';
+      return;
+    }
+    $('giftStatus').textContent = 'Claiming your gift…';
+    var r = await EudApi.claimGift(code);
+    if (!r.ok) {
+      $('giftStatus').textContent = GIFT_MESSAGES[r.code] || ('Something went wrong (' + r.code + ').');
+      if (r.code === 'NETWORK' || r.code === 'AUTH_REQUIRED') {
+        show($('giftRetry'), true);
+        $('giftRetry').onclick = function () { renderGift(code); };
+      }
+      return;
+    }
+    var d = r.data;
+    EudStore.set('cachedBalance', d.balance);
+    $('giftStatus').textContent = d.alreadyClaimed
+      ? 'You already claimed this gift of ' + d.tokens + ' tokens.'
+      : 'You’ve been given ' + d.tokens + ' tokens.';
+    if (d.note) {
+      $('giftNote').textContent = d.note;
+      show($('giftNote'), true);
+    }
+    $('giftBalance').textContent = d.balance;
+    show($('giftDone'), true);
   }
 
   // ─── Start ────────────────────────────────────────────────────────────────

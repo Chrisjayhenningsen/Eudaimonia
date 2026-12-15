@@ -139,6 +139,20 @@
       <div id="addDone" role="status" hidden></div>
     </section>
 
+    <section id="view-gift" class="view" hidden aria-labelledby="giftTitle">
+      <h1 id="giftTitle" tabindex="-1">A gift of tokens</h1>
+      <p id="giftStatus" class="lede" role="status">Claiming your gift…</p>
+      <blockquote id="giftNote" class="panel gift-note" hidden></blockquote>
+      <div class="actions"><button id="giftRetry" class="btn" type="button" hidden>Try again</button></div>
+      <div id="giftDone" hidden>
+        <p>Your balance is <strong id="giftBalance"></strong> tokens. Each one shows your pick to one person whose goals match it, whether they find it here, on a blog with Eudaimonia picks, or in the Chrome extension.</p>
+        <div class="actions">
+          <a class="btn btn-fill" href="#/add">Add a pick</a>
+          <a class="btn" href="#/picks">Get picks for my own goals</a>
+        </div>
+      </div>
+    </section>
+
     <!-- ── Weekly check-in ──────────────────────────────────────────── -->
     <section id="view-checkin" class="view" hidden aria-labelledby="checkinTitle">
       <h1 id="checkinTitle" tabindex="-1">Weekly check-in</h1>

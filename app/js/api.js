@@ -24,6 +24,7 @@
 //                             keywords, email, isFirstPromotion } (signed in)
 //   POST functions  sync-profile { action:'put', profile } | { action:'delete' }
 //                             (signed in; only if "use my goals on other sites" is on)
+//   POST functions  gifts { action:'claim', code } (signed in; only on a #/gift/ link)
 //   POST functions  embed-site { action, domain?, email?, siteId? } (signed in;
 //                             embed/ owner page only; email sent once, to register)
 // Nothing else. The page's CSP (connect-src) enforces that list at the
@@ -212,6 +213,9 @@ var EudApi = (function () {
     var body = { promoId: promoId };
     if (fromSite && fromSite.siteId) { body.siteId = fromSite.siteId; body.host = fromSite.host || ''; }
     return openFn('record-click', body);
+  }
+  function claimGift(code) {
+    return callFn('gifts', { action: 'claim', code: code }, SPEND_TIMEOUT_MS);
   }
   function embedSite(action, data) {
     return callFn('embed-site', Object.assign({ action: action }, data || {}), SPEND_TIMEOUT_MS);
@@ -457,6 +461,7 @@ var EudApi = (function () {
     getPromotionPool: getPromotionPool,
     recordClick: recordClick,
     embedSite: embedSite,
+    claimGift: claimGift,
     syncProfile: syncProfile,
     unsyncProfile: unsyncProfile,
     getSyncedProfile: getSyncedProfile,
