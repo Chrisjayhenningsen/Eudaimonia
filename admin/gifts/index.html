@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>Gift links · Eudaimonia admin</title>
+  <link rel="icon" href="../../app/img/logo48.png">
+  <link rel="stylesheet" href="../../app/css/app.css">
+  <link rel="stylesheet" href="gifts.css">
+</head>
+<body>
+  <header class="top">
+    <span class="brand"><img src="../../app/img/logo128.png" alt="" width="34" height="34"><span>Gift links</span></span>
+  </header>
+  <main id="main">
+    <section class="panel" id="keyBox">
+      <label class="field" for="adminKey">Admin key</label>
+      <input id="adminKey" type="password" autocomplete="off" spellcheck="false">
+      <p class="hint">The ADMIN_SECRET you set in Netlify. Kept in this browser only.</p>
+    </section>
+
+    <section class="panel">
+      <h2>New gift link</h2>
+      <label class="field" for="gTokens">Tokens</label>
+      <input id="gTokens" type="number" min="1" max="500" step="1" value="20" inputmode="numeric">
+      <label class="field" for="gLabel">Who it's for</label>
+      <input id="gLabel" type="text" maxlength="80" autocomplete="off" placeholder="Sam at Fieldnotes">
+      <p class="hint">Only you see this, in the list below.</p>
+      <label class="field" for="gNote">Note for them (optional)</label>
+      <textarea id="gNote" rows="3" maxlength="400" placeholder="From Chris: I liked what you're building with Fieldnotes."></textarea>
+      <p class="hint">Shown when they open the link.</p>
+      <p id="gError" class="error" role="alert" hidden></p>
+      <div class="actions"><button id="gCreate" class="btn btn-fill" type="button">Create link</button></div>
+
+      <div id="gResult" hidden>
+        <label class="field" for="gLink">Their link (shown only now, so copy it)</label>
+        <input id="gLink" type="text" readonly>
+        <div class="actions">
+          <button id="gCopy" class="btn btn-fill" type="button">Copy link</button>
+          <a id="gMail" class="btn" href="#">Write email</a>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="list-head"><h2>Links</h2><button id="gRefresh" class="btn" type="button">Refresh</button></div>
+      <p id="listStatus" class="note" role="status" hidden></p>
+      <div id="gList"></div>
+    </section>
+  </main>
+  <script src="gifts.js"></script>
+</body>
+</html>
