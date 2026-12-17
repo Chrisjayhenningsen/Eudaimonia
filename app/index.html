@@ -84,7 +84,7 @@
 
       <div class="panel builder">
         <h2 id="bTitle">Have something to share?</h2>
-        <p class="hint" id="bHint">Add a pick of your own, so people working towards the same things can find it. Your first pick needs an email; it stays in this browser until then.</p>
+        <p class="hint" id="bHint">Add a pick of your own, so people working towards the same things can find it. Your first pick needs an email to prevent multiple signups; it stays in this browser until then.</p>
         <label class="field" for="bEmail">Email</label>
         <input id="bEmail" type="email" inputmode="email" autocomplete="email" enterkeyhint="go" aria-describedby="bHint bEmailError">
         <p id="bEmailError" class="error" role="alert" hidden></p>
@@ -96,7 +96,7 @@
     <section id="view-add" class="view" hidden aria-labelledby="addTitle">
       <h1 id="addTitle" tabindex="-1">Add a pick</h1>
       <div id="addForm">
-        <p class="lede">Share something that helped you, or something you built. I show it to people whose goals contain the words you choose.</p>
+        <p class="lede">Share something that helped you, or something you built. A short description of the thing plus a longer description of who it's for is best. Eudaimonia's current version keyword matches to people's goals and habits they want to build, a more sophisticated way of connecting builders and users is planned for later.</p>
         <p id="addBalance" class="note" role="status">Checking your tokens…</p>
 
         <label class="field" for="aUrl">Link</label>
@@ -121,7 +121,7 @@
 
         <div id="aEmailGroup" hidden>
           <label class="field" for="aEmail">Your email</label>
-          <p class="hint" id="aEmailHint">Needed once, for your first pick. It's sent with this pick so the server can keep a one-way fingerprint of it, which stops one person making many accounts. The address itself isn't stored.</p>
+          <p class="hint" id="aEmailHint">Needed once, for your first pick. The server keeps a one-way fingerprint of it to prevent multiple signups, the address itself isn't stored.</p>
           <input id="aEmail" type="email" inputmode="email" autocomplete="email" aria-describedby="aEmailHint aEmailError">
           <p id="aEmailError" class="error" role="alert" hidden></p>
         </div>
@@ -145,7 +145,7 @@
       <blockquote id="giftNote" class="panel gift-note" hidden></blockquote>
       <div class="actions"><button id="giftRetry" class="btn" type="button" hidden>Try again</button></div>
       <div id="giftDone" hidden>
-        <p>Your balance is <strong id="giftBalance"></strong> tokens. Each one shows your pick to one person whose goals match it, whether they find it here, on a blog with Eudaimonia picks, or in the Chrome extension.</p>
+        <p>Your balance is <strong id="giftBalance"></strong> tokens. Each is good for one click from a person whose goals match it, whether they find it here, on a website with the Eudaimonia ads dropin, or in the Chrome extension. The algorithm will keep showing your ad to the most suited potential customer until your balance reaches zero.</p>
         <div class="actions">
           <a class="btn btn-fill" href="#/add">Add a pick</a>
           <a class="btn" href="#/picks">Get picks for my own goals</a>
@@ -225,7 +225,7 @@
       <div id="promoterPanel" class="panel" hidden>
         <h3>For promoters</h3>
         <p><span id="balanceLine">Checking your tokens…</span></p>
-        <p class="hint">Each token pays for one person opening a pick of yours. The Chrome extension keeps a separate balance. Topping up on the web comes later.</p>
+        <p class="hint">Each token pays for one click on a pick of yours. The Chrome extension keeps a separate balance. Topping up on the web comes later.</p>
         <div class="actions"><a class="btn" href="#/add">Add a pick</a></div>
         <div id="myPicks" hidden>
           <h3 class="mine-title">Your picks</h3>
